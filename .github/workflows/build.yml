@@ -1,0 +1,107 @@
+name: Build Flux Calculator
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Build unsigned APK
+        run: |
+          set -euo pipefail
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          JAR="$ANDROID_HOME/platforms/android-35/android.jar"
+          if [ ! -f "$JAR" ]; then
+            SDKMANAGER=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+            yes | "$SDKMANAGER" "platforms;android-35" >/dev/null
+          fi
+
+          rm -rf build/native
+          mkdir -p build/native/classes build/native/dex
+          "$BT/aapt2" compile --dir app/src/main/res -o build/native/resources.zip
+          sed 's/<manifest /<manifest package="com.flux.calc" android:versionCode="11" android:versionName="2.1.3" /' app/src/main/AndroidManifest.xml > build/native/AndroidManifest.xml
+          "$BT/aapt2" link -I "$JAR" --manifest build/native/AndroidManifest.xml --java build/native --min-sdk-version 26 --target-sdk-version 35 -o build/native/resources.apk build/native/resources.zip
+          find app/src/main/java -name '*.java' > build/native/sources.txt
+          find build/native/com -name '*.java' >> build/native/sources.txt
+          javac -source 8 -target 8 -encoding UTF-8 -Xlint:-options -classpath "$JAR" -d build/native/classes @build/native/sources.txt
+          jar cf build/native/classes.jar -C build/native/classes .
+          "$BT/d8" --lib "$JAR" --min-api 26 --output build/native/dex build/native/classes.jar
+          cp build/native/resources.apk build/native/unaligned.apk
+          (cd build/native/dex && zip -q ../unaligned.apk classes*.dex)
+
+      - name: Align and sign APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          mkdir -p "$RUNNER_TEMP/artifacts"
+          "$BT/zipalign" -f -p 4 build/native/unaligned.apk "$RUNNER_TEMP/FluxCalculator-aligned.apk"
+
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/key.ks"
+            if [ ! -s "$RUNNER_TEMP/key.ks" ]; then
+              echo "::error::Decoded keystore is empty. Check KEYSTORE_BASE64 secret."
+              exit 1
+            fi
+            ALIAS_ARGS=()
+            if [ -n "$KEY_ALIAS" ]; then
+              ALIAS_ARGS=(--ks-key-alias "$KEY_ALIAS")
+            fi
+            KEY_PASS_ARGS=()
+            if [ -n "$KEY_PASSWORD" ]; then
+              KEY_PASS_ARGS=(--key-pass env:KEY_PASSWORD)
+            fi
+            "$BT/apksigner" sign \
+              --ks "$RUNNER_TEMP/key.ks" \
+              --ks-pass env:KEYSTORE_PASSWORD \
+              "${ALIAS_ARGS[@]}" \
+              "${KEY_PASS_ARGS[@]}" \
+              --out "$RUNNER_TEMP/artifacts/FluxCalculator.apk" \
+              "$RUNNER_TEMP/FluxCalculator-aligned.apk"
+            "$BT/apksigner" verify --verbose --print-certs "$RUNNER_TEMP/artifacts/FluxCalculator.apk"
+            rm -f "$RUNNER_TEMP/key.ks"
+          else
+            echo "::warning::KEYSTORE_BASE64 or KEYSTORE_PASSWORD secret is not set; signing with a temporary debug key."
+            keytool -genkeypair -v \
+              -keystore "$RUNNER_TEMP/debug.jks" \
+              -storepass android -keypass android \
+              -alias debug -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=FluxCalculator Debug,O=Debug,C=US"
+            "$BT/apksigner" sign \
+              --ks "$RUNNER_TEMP/debug.jks" \
+              --ks-pass pass:android \
+              --ks-key-alias debug \
+              --key-pass pass:android \
+              --out "$RUNNER_TEMP/artifacts/FluxCalculator-debug.apk" \
+              "$RUNNER_TEMP/FluxCalculator-aligned.apk"
+            "$BT/apksigner" verify "$RUNNER_TEMP/artifacts/FluxCalculator-debug.apk"
+            rm -f "$RUNNER_TEMP/debug.jks"
+          fi
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: FluxCalculator
+          path: ${{ runner.temp }}/artifacts/
+          if-no-files-found: error
