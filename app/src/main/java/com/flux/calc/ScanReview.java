@@ -1,0 +1,13 @@
+package com.flux.calc;
+import android.graphics.*;import android.view.*;import android.widget.*;import android.util.Base64;import android.content.*;import java.io.*;
+final class ScanReview {
+ final MainActivity a;final Bitmap image;final String encoded;ScanReview(MainActivity a,Bitmap b){this.a=a;image=b;ByteArrayOutputStream out=new ByteArrayOutputStream();b.compress(Bitmap.CompressFormat.JPEG,88,out);encoded=Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP);}
+ void open(){MdSheet sheet=new MdSheet(a,"Review equation",null);LinearLayout c=sheet.content;ImageView preview=new ImageView(a);preview.setImageBitmap(image);preview.setScaleType(ImageView.ScaleType.FIT_CENTER);preview.setBackground(a.round(a.card,22));preview.setClipToOutline(true);a.add(c,preview,155,4);
+  String provider=a.provider(),key=a.readKey(provider),model=a.prefs.getString("model:"+provider,a.defaultModel(provider));if(model.trim().isEmpty())model=a.defaultModel(provider);final String selectedModel=model;
+  a.add(c,a.text("Equation",15,a.mut,true),-2,12);EditText field=a.field("","Recognized or manually entered equation");field.setSingleLine(false);field.setMinLines(2);a.add(c,field,82,6);
+  TextView status=a.text(key.isEmpty()?"No API key configured. Type the equation manually, or configure your provider in Settings.":"Recognition sends only the selected crop to "+provider+". Review the recognized text before solving.",13,a.mut,false);a.add(c,status,-2,8);
+  TextView recognize=a.btn("Recognize with "+provider,a.pri,a.onPri,()->{});recognize.setTextSize(14);recognize.setEnabled(!key.isEmpty());recognize.setAlpha(key.isEmpty()?.45f:1);recognize.setOnClickListener(v->{if(key.isEmpty())return;recognize.setEnabled(false);status.setText("Recognizing…");a.io.execute(()->{try{String equation=Services.recognize(provider,key,selectedModel,encoded);a.runOnUiThread(()->{field.setText(equation);status.setText("Check and edit the recognized equation before solving.");recognize.setEnabled(true);});}catch(Exception e){a.runOnUiThread(()->{status.setText(e.getMessage()==null?"Recognition failed. Enter the equation manually.":e.getMessage());recognize.setEnabled(true);});}});});a.add(c,recognize,52,12);
+  a.add(c,a.btn("Solve edited equation",a.pri,a.onPri,()->{String text=field.getText().toString().trim();if(text.isEmpty()){status.setText("Enter or recognize an equation first.");return;}sheet.dismiss();a.question=text;a.photo=null;if(a.tab!=2)a.setTab(2);else a.render();a.solve();}),54,8);
+  if(!key.isEmpty())a.add(c,a.btn("Solve image directly",a.card,a.tx,()->{sheet.dismiss();a.question=field.getText().toString().trim();a.photo=encoded;if(a.tab!=2)a.setTab(2);else a.render();a.solve();}),50,8);sheet.show();
+ }
+}

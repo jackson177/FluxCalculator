@@ -1,0 +1,7 @@
+import com.flux.calc.MathEngine;
+public class MathEngineTest{
+ static int n;static void check(String s,double expected,boolean deg){double a=MathEngine.eval(s,deg);if(Math.abs(a-expected)>1e-10*Math.max(1,Math.abs(expected)))throw new AssertionError(s+" -> "+a+" expected "+expected);n++;}
+ static void bad(String s){try{MathEngine.eval(s,true);throw new AssertionError("Accepted "+s);}catch(IllegalArgumentException e){n++;}}
+ static void fmt(String s,String expected){String got=MathEngine.fmt(MathEngine.eval(s,true));if(!got.equals(expected))throw new AssertionError(s+" formatted as "+got+" instead of "+expected);n++;}
+ public static void main(String[] args){fmt("12×20","240");fmt("10×10","100");fmt("1/4","0.25");fmt("0.1+0.2","0.3");fmt("1E+5","100000");fmt("1000000","1000000");fmt("1/10000000","0.0000001");fmt("−12×20","-240");fmt("0","0");check("2+3×4",14,true);check("(2+3)×4",20,true);check("2^3^2",512,true);check("−2^2",-4,true);check("sin(30)+log(100)",2.5,true);check("asin(0.5)",30,true);check("cos(π)",-1,false);check("exp(1)",Math.E,true);check("√(81)",9,true);check("(3+2)!",120,true);check("50%",.5,true);check("2π",2*Math.PI,true);check("2(3+4)",14,true);check("1E+5",100000,true);check("2^−3",.125,true);check("ln(e)",1,true);check("2.5+0.5",3,true);check("tan(45)",1,true);bad("1/0");bad("(-2)!");bad("3.5!");bad("1+");bad("alert(1)");bad("System.exit(0)");if(MathEngine.eval("2x+3",true,4)!=11)throw new AssertionError("variable");System.out.println((n+1)+" checks passed");}
+}

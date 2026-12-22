@@ -1,0 +1,6 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+ <shortcut android:shortcutId="scientific" android:enabled="true" android:icon="@drawable/nav_calc_filled" android:shortcutShortLabel="@string/shortcut_scientific"><intent android:action="com.flux.calc.SCIENTIFIC" android:targetPackage="com.flux.calc" android:targetClass="com.flux.calc.MainActivity"/></shortcut>
+ <shortcut android:shortcutId="convert" android:enabled="true" android:icon="@drawable/nav_history_filled" android:shortcutShortLabel="@string/shortcut_convert"><intent android:action="com.flux.calc.CONVERT" android:targetPackage="com.flux.calc" android:targetClass="com.flux.calc.MainActivity"/></shortcut>
+ <shortcut android:shortcutId="graph" android:enabled="true" android:icon="@drawable/nav_calc_outline" android:shortcutShortLabel="@string/shortcut_graph"><intent android:action="com.flux.calc.GRAPH" android:targetPackage="com.flux.calc" android:targetClass="com.flux.calc.MainActivity"/></shortcut>
+ <shortcut android:shortcutId="advanced" android:enabled="true" android:icon="@drawable/nav_ask_filled" android:shortcutShortLabel="@string/shortcut_advanced"><intent android:action="com.flux.calc.ADVANCED" android:targetPackage="com.flux.calc" android:targetClass="com.flux.calc.MainActivity"/></shortcut>
+</shortcuts>
