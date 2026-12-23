@@ -31,7 +31,7 @@ public class NavView extends LinearLayout {
    // Preserve the full outer glyph until each half is progressively replaced.
    if(t<1){c.save();c.clipRect(l,top,x-reveal,b);outline.draw(c);c.restore();c.save();c.clipRect(x+reveal,top,r,b);outline.draw(c);c.restore();}
    if(t>0){c.save();c.clipRect(x-reveal,top,x+reveal,b);filled.draw(c);c.restore();}
-   p.setColor(blend(a.mut,a.tx,t));p.setTextAlign(Paint.Align.CENTER);DeviceFont.paint(a,p,t>.5f);p.setTextSize(Math.min(a.sp(13),a.dp(16)));float labelWidth=p.measureText(labels[index]);if(labelWidth>getWidth()-d(8))p.setTextSize(p.getTextSize()*(getWidth()-d(8))/labelWidth);c.drawText(labels[index],x,d(50)-(p.ascent()+p.descent())/2,p);
+   p.setColor(blend(a.mut,a.tx,t));p.setTextAlign(Paint.Align.CENTER);DeviceFont.paint(a,p,true);p.setTextSize(Math.min(a.sp(13),a.dp(16)));float labelWidth=p.measureText(labels[index]);if(labelWidth>getWidth()-d(8))p.setTextSize(p.getTextSize()*(getWidth()-d(8))/labelWidth);c.drawText(labels[index],x,d(50)-(p.ascent()+p.descent())/2,p);
   }
   int blend(int a,int b,float t){return Color.rgb(Math.round(Color.red(a)+(Color.red(b)-Color.red(a))*t),Math.round(Color.green(a)+(Color.green(b)-Color.green(a))*t),Math.round(Color.blue(a)+(Color.blue(b)-Color.blue(a))*t));}
   @Override public CharSequence getAccessibilityClassName(){return "android.widget.Button";}
