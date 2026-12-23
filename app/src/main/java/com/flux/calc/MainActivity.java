@@ -56,8 +56,8 @@ public class MainActivity extends Activity{
  View profileAvatar(){
   ProfileEditor.migrate(this);File f=new File(getFilesDir(),"profile.jpg");
   FrameLayout wrap=new FrameLayout(this);
-  GradientDrawable ring=new GradientDrawable();ring.setShape(GradientDrawable.OVAL);ring.setColor(Color.TRANSPARENT);ring.setStroke(d(2),pri);
-  wrap.setBackground(ring);int inset=d(5);wrap.setPadding(inset,inset,inset,inset);
+  GradientDrawable ring=new GradientDrawable();ring.setShape(GradientDrawable.OVAL);ring.setColor(Color.TRANSPARENT);ring.setStroke(d(1.5f),pri);
+  wrap.setBackground(ring);int inset=d(3.5f);wrap.setPadding(inset,inset,inset,inset);
   wrap.setContentDescription("Change profile picture");wrap.setOnClickListener(v->profileOptions());
   GradientDrawable innerBg=new GradientDrawable();innerBg.setShape(GradientDrawable.OVAL);innerBg.setColor(card);
   if(f.exists()){Bitmap photo=BitmapFactory.decodeFile(f.getAbsolutePath());if(photo!=null){ImageView iv=new ImageView(this);iv.setBackground(innerBg);iv.setClipToOutline(true);iv.setScaleType(ImageView.ScaleType.CENTER_CROP);iv.setImageBitmap(photo);iv.setClickable(false);iv.setFocusable(false);wrap.addView(iv,new FrameLayout.LayoutParams(-1,-1));return wrap;}}
