@@ -10,7 +10,7 @@ final class SettingsPanel {
   category(l,R.drawable.nav_ask_filled,"Ask Math & scanner","AI providers, recognition and API key",this::ai);
   category(l,R.drawable.ic_clock,"History & data","Pinned calculations and clear history",this::data);
   category(l,R.drawable.ic_widget,"Home screen widget","Add the interactive calculator",this::widget);
-  TextView foot=a.text("flux calculator 2.1.3",14,a.mut,false);foot.setGravity(Gravity.CENTER);a.add(l,foot,55,10);
+  TextView foot=a.text("flux calculator 2.2.0",14,a.mut,false);foot.setGravity(Gravity.CENTER);a.add(l,foot,55,10);
  }
  void category(LinearLayout l,int symbol,String title,String desc,Runnable action){LinearLayout r=a.row();a.pad(r,14,12);r.setBackground(a.round(a.card,26));ImageView icon=Ui.icon(a,symbol,a.onPri);icon.setPadding(a.d(11),a.d(11),a.d(11),a.d(11));icon.setBackground(a.round(a.pri,16));r.addView(icon,new LinearLayout.LayoutParams(a.d(46),a.d(46)));LinearLayout text=a.col();LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.leftMargin=a.d(13);r.addView(text,p);a.add(text,a.text(title,17,a.tx,true),-2,0);a.add(text,a.text(desc,13,a.mut,false),-2,5);Ui.trailing(a,r,R.drawable.ic_chevron_right,a.mut);r.setOnClickListener(v->action.run());a.add(l,r,-2,10);}
  interface BoolChange{void change(boolean b);}

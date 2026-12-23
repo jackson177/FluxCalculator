@@ -24,7 +24,12 @@ public final class Services {
   return new JSONObject(out.replace(" ```json","").replace("```json","").replace("```","").trim());
  }
  static JSONObject local(String q,boolean deg)throws Exception{
-  if(q.contains("=")){String[] s=q.split("=",-1);if(s.length!=2)throw new Exception("Enter a linear equation.");LinearEquation.Term t=LinearEquation.difference(s[0],s[1]);java.math.BigDecimal x=LinearEquation.solve(s[0],s[1]);return obj("steps",arr("Move all terms to one side: "+s[0]+" − ("+s[1]+") = 0","Collect terms: "+MathEngine.fmt(t.a)+"x + "+MathEngine.fmt(t.b)+" = 0","Isolate x: x = "+MathEngine.fmt(t.b.negate())+" ÷ "+MathEngine.fmt(t.a)),"ans","x = "+MathEngine.fmt(x));}
+  if(q.contains("=")){
+   if(QuadraticEquation.looksQuadratic(q)){
+    try{return QuadraticEquation.solve(q);}catch(IllegalArgumentException e){if(!"LINEAR_FALLBACK".equals(e.getMessage()))throw e;}
+   }
+   String[] s=q.split("=",-1);if(s.length!=2)throw new Exception("Enter a linear or quadratic equation.");LinearEquation.Term t=LinearEquation.difference(s[0],s[1]);java.math.BigDecimal x=LinearEquation.solve(s[0],s[1]);return obj("steps",arr("Move all terms to one side: "+s[0]+" − ("+s[1]+") = 0","Collect terms: "+MathEngine.fmt(t.a)+"x + "+MathEngine.fmt(t.b)+" = 0","Isolate x: x = "+MathEngine.fmt(t.b.negate())+" ÷ "+MathEngine.fmt(t.a)),"ans","x = "+MathEngine.fmt(x));
+  }
   java.math.BigDecimal r=MathEngine.decimal(q,deg);return obj("steps",arr("Read the expression: "+q,"Apply brackets, powers, multiplication and division, then addition and subtraction.","Evaluate the expression."),"ans","= "+MathEngine.fmt(r));
  }
 }

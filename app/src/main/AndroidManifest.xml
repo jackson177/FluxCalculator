@@ -8,6 +8,10 @@
   <provider android:name=".PhotoProvider" android:authorities="com.flux.calc.capture" android:exported="false" android:grantUriPermissions="true"/>
   <receiver android:name=".CalcWidget" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/calc_widget_info"/></receiver>
   <activity android:name=".ScannerActivity" android:exported="false" android:screenOrientation="portrait"/>
+  <activity android:name=".QuickCalcActivity" android:exported="true" android:theme="@style/FloatingCalcTheme" android:excludeFromRecents="true" android:taskAffinity="" android:launchMode="singleInstance" android:configChanges="orientation|screenSize|keyboardHidden|uiMode"/>
+  <service android:name=".QuickCalcTile" android:label="Flux Calc" android:icon="@drawable/ic_calc" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:exported="true">
+   <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
+  </service>
   <activity android:name=".MainActivity" android:launchMode="singleTop" android:exported="true" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden|uiMode">
    <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
