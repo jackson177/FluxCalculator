@@ -54,9 +54,14 @@ public class MainActivity extends Activity{
  header=row();pad(header,14,8);ImageView logo=new ImageView(this);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);logo.setPadding(0,0,0,0);if(themedHeaderIcon){logo.setImageResource(com.flux.calc.R.drawable.ic_header_themed);logo.setColorFilter(pri);}else{logo.setImageResource(com.flux.calc.R.drawable.ic_header_unthemed);logo.clearColorFilter();}header.addView(logo,new LinearLayout.LayoutParams(d(30),d(30)));TextView title=text("flux calculator",30,tx,true);title.setSingleLine(true);title.setGravity(Gravity.CENTER_VERTICAL);title.setAutoSizeTextTypeUniformWithConfiguration(15,30,1,android.util.TypedValue.COMPLEX_UNIT_SP);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,d(44),1);tp.rightMargin=d(8);tp.leftMargin=d(10);header.addView(title,tp);header.addView(profileAvatar(),new LinearLayout.LayoutParams(d(44),d(44)));add(root,header,60,0);
  body=col();body.setPadding(d(14),d(4),d(14),d(10));weight(root,body);nav=new NavView(this);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,d(66));if(floating){np.setMargins(d(14),0,d(14),d(8));nav.setBackground(round(card,30));nav.setClipToOutline(true);nav.setElevation(d(3));}root.addView(nav,np);render();root.requestApplyInsets();}
  View profileAvatar(){
-  ProfileEditor.migrate(this);File f=new File(getFilesDir(),"profile.jpg");GradientDrawable frame=round(card,30);frame.setStroke(d(2),hi);
-  if(f.exists()){Bitmap photo=BitmapFactory.decodeFile(f.getAbsolutePath());if(photo!=null){ImageView iv=new ImageView(this);iv.setBackground(frame);iv.setClipToOutline(true);iv.setScaleType(ImageView.ScaleType.CENTER_CROP);iv.setImageBitmap(photo);iv.setPadding(0,0,0,0);iv.setContentDescription("Change profile picture");iv.setOnClickListener(v->profileOptions());return iv;}}
-  TextView avatar=btn(prefs.getString("profile_initials","AB"),card,tx,()->profileOptions());avatar.setBackground(frame);avatar.setContentDescription("Change profile picture");return avatar;
+  ProfileEditor.migrate(this);File f=new File(getFilesDir(),"profile.jpg");
+  FrameLayout wrap=new FrameLayout(this);
+  GradientDrawable ring=new GradientDrawable();ring.setShape(GradientDrawable.OVAL);ring.setColor(Color.TRANSPARENT);ring.setStroke(d(2),pri);
+  wrap.setBackground(ring);int inset=d(5);wrap.setPadding(inset,inset,inset,inset);
+  wrap.setContentDescription("Change profile picture");wrap.setOnClickListener(v->profileOptions());
+  GradientDrawable innerBg=new GradientDrawable();innerBg.setShape(GradientDrawable.OVAL);innerBg.setColor(card);
+  if(f.exists()){Bitmap photo=BitmapFactory.decodeFile(f.getAbsolutePath());if(photo!=null){ImageView iv=new ImageView(this);iv.setBackground(innerBg);iv.setClipToOutline(true);iv.setScaleType(ImageView.ScaleType.CENTER_CROP);iv.setImageBitmap(photo);iv.setClickable(false);iv.setFocusable(false);wrap.addView(iv,new FrameLayout.LayoutParams(-1,-1));return wrap;}}
+  TextView avatar=text(prefs.getString("profile_initials","AB"),15,tx,true);avatar.setGravity(Gravity.CENTER);avatar.setBackground(innerBg);avatar.setClipToOutline(true);wrap.addView(avatar,new FrameLayout.LayoutParams(-1,-1));return wrap;
  }
  void profileOptions(){new ProfileEditor(this).open();}
  void saveProfile(Intent data){new ProfileEditor(this).selected(data);}

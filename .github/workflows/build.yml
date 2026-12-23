@@ -36,7 +36,7 @@ jobs:
           rm -rf build/native
           mkdir -p build/native/classes build/native/dex
           "$BT/aapt2" compile --dir app/src/main/res -o build/native/resources.zip
-          sed 's/<manifest /<manifest package="com.flux.calc" android:versionCode="14" android:versionName="2.2.2" /' app/src/main/AndroidManifest.xml > build/native/AndroidManifest.xml
+          sed 's/<manifest /<manifest package="com.flux.calc" android:versionCode="15" android:versionName="2.2.3" /' app/src/main/AndroidManifest.xml > build/native/AndroidManifest.xml
           "$BT/aapt2" link -I "$JAR" --manifest build/native/AndroidManifest.xml --java build/native --min-sdk-version 26 --target-sdk-version 35 -o build/native/resources.apk build/native/resources.zip
           find app/src/main/java -name '*.java' > build/native/sources.txt
           find build/native/com -name '*.java' >> build/native/sources.txt
