@@ -3,12 +3,16 @@
 <p align="center">Calculate, convert units and plot functions on Android.</p>
 
 <p align="center">
-  <a href="https://github.com/jackson177/FluxCalculator/releases/download/v2.2.5/FluxCalculator.apk"><strong>Download the APK</strong></a> ·
-  <a href="https://github.com/jackson177/FluxCalculator/releases/tag/v2.2.5">Release notes and checksum</a> ·
+  <a href="https://github.com/jackson177/FluxCalculator/releases/download/v2.2.6/FluxCalculator.apk"><strong>Download the APK</strong></a> ·
+  <a href="https://github.com/jackson177/FluxCalculator/releases/tag/v2.2.6">Release notes and checksum</a> ·
   <a href="https://github.com/jackson177/FluxCalculator/issues">Report an issue</a>
 </p>
 
-## New in 2.2.5
+## New in 2.2.6
+
+Numbers now show thousands separators as you type. [See 1,000,000 on the calculator](docs/screenshots/millions.jpg). History, Quick Calc, the widget and conversions use the same grouping. Copied answers keep plain digits for pasting into other apps.
+
+## Keypad and history
 
 Press a key to see it expand, then release it to let the keypad settle back. The answer gives a small bounce when you press equals. In the bottom bar, the selected icon fills as the sliding pill reaches it.
 
@@ -32,7 +36,7 @@ Captured on an Android 14 emulator using example calculations.
 
 ## Install and build
 
-Android 8.0 or newer · `com.flux.calc` · version code 17
+Android 8.0 or newer · `com.flux.calc` · version code 18
 
 Install the APK from Releases. Android requires a matching signing certificate to update an existing installation.
 
