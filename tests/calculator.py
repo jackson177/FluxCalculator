@@ -1,5 +1,6 @@
 """Smoke test using only example calculations on a disposable emulator."""
-import base64, re, subprocess, time
+from pathlib import Path
+import re, subprocess, time
 from xml.etree import ElementTree as ET
 
 def adb(*args):
@@ -30,8 +31,9 @@ def frame(name):
     time.sleep(1)
     png=adb('exec-out','screencap','-p')
     jpg=subprocess.check_output(['convert','png:-','-resize','432x','-quality','92','jpg:-'],input=png)
-    data=base64.b64encode(jpg).decode()
-    for i in range(0,len(data),2800):print('screen-'+name,data[i:i+2800])
+    folder=Path('test-screens')
+    folder.mkdir(exist_ok=True)
+    (folder/(name+'.jpg')).write_bytes(jpg)
 
 assert adb('get-serialno').startswith(b'emulator-')
 adb('shell','am','start','-W','-n','com.flux.calc/.MainActivity')
