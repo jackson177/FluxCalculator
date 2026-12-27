@@ -3,6 +3,7 @@ name: Build Flux Calculator
 on:
   push:
     branches: [main]
+    paths-ignore: ["docs/**", "README.md", ".github/workflows/publish-calc.yml"]
   pull_request:
   workflow_dispatch:
 
@@ -23,6 +24,12 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      - name: Check calculations and UI resources
+        run: |
+          set -eu
+          mkdir -p build/tests && javac -d build/tests app/src/main/java/com/flux/calc/{MathEngine,Converter,LinearEquation,AdvancedMath,GraphMath,ExpressionOps,KeypadConfig,AvatarCrop}.java tests/*.java && java -cp build/tests MathEngineTest && java -cp build/tests CalculationAudit && java -cp build/tests AdvancedAudit && java -cp build/tests com.flux.calc.EditorAudit && java -cp build/tests com.flux.calc.AvatarCropAudit
+          python3 tests/ui_audit.py
+
       - name: Build unsigned APK
         run: |
           set -euo pipefail
@@ -36,7 +43,7 @@ jobs:
           rm -rf build/native
           mkdir -p build/native/classes build/native/dex
           "$BT/aapt2" compile --dir app/src/main/res -o build/native/resources.zip
-          sed 's/<manifest /<manifest package="com.flux.calc" android:versionCode="16" android:versionName="2.2.4" /' app/src/main/AndroidManifest.xml > build/native/AndroidManifest.xml
+          sed 's/<manifest /<manifest package="com.flux.calc" android:versionCode="17" android:versionName="2.2.5" /' app/src/main/AndroidManifest.xml > build/native/AndroidManifest.xml
           "$BT/aapt2" link -I "$JAR" --manifest build/native/AndroidManifest.xml --java build/native --min-sdk-version 26 --target-sdk-version 35 -o build/native/resources.apk build/native/resources.zip
           find app/src/main/java -name '*.java' > build/native/sources.txt
           find build/native/com -name '*.java' >> build/native/sources.txt
@@ -105,3 +112,41 @@ jobs:
           name: FluxCalculator
           path: ${{ runner.temp }}/artifacts/
           if-no-files-found: error
+
+      - name: Test Calculator on Android 14
+        if: github.event_name != 'pull_request'
+        timeout-minutes: 12
+        run: |
+          set -eu
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sudo chown "$USER" /dev/kvm
+          sdkmanager "platform-tools" "emulator" "system-images;android-34;default;x86_64" >/dev/null
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -f -n phone -k 'system-images;android-34;default;x86_64' -d pixel_5 -p "$ANDROID_AVD_HOME/phone.avd"
+          printf 'avd.ini.encoding=UTF-8\npath=%s/phone.avd\ntarget=android-34\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/phone.ini"
+          test -s "$ANDROID_AVD_HOME/phone.avd/config.ini"
+          emulator -list-avds | grep -x phone
+          emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          trap 'tail -12 "$RUNNER_TEMP/emulator.log"; adb emu kill || true' EXIT
+          pid=$!
+          adb start-server
+          for i in {1..45}; do
+            kill -0 "$pid"
+            if adb devices | grep -q emulator; then break; fi
+            sleep 2
+          done
+          timeout 25 adb wait-for-device
+          for i in {1..90}; do
+            if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]]; then break; fi
+            sleep 2
+          done
+          adb shell input keyevent 82
+          adb shell settings put system screen_off_timeout 1800000
+          adb shell getprop ro.product.cpu.abilist
+          sleep 15
+          adb install --no-incremental -g "$RUNNER_TEMP"/artifacts/*.apk
+          adb shell cmd uimode night yes
+          if ! command -v convert >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y imagemagick; fi
+          python3 tests/calculator.py
+

@@ -66,7 +66,26 @@ public class MainActivity extends Activity{
  void profileOptions(){new ProfileEditor(this).open();}
  void saveProfile(Intent data){new ProfileEditor(this).selected(data);}
 
- void setTab(int t){if(t==tab)return;tab=t;nav.choose(t);render();if(t!=2)((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(root.getWindowToken(),0);}
+ boolean pinnedOnly;
+ void enterPanel(){
+  body.animate().cancel();
+  body.setAlpha(.7f);
+  body.setTranslationY(dp(7));
+  body.animate().alpha(1).translationY(0).setDuration(225)
+      .setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).start();
+ }
+ void confirmResult(){
+  if(!resultMotion || result==null || result.getWidth()==0)return;
+  result.animate().cancel();
+  result.setPivotX(result.getWidth());
+  result.setPivotY(result.getHeight()/2f);
+  result.setScaleX(.92f);
+  result.setScaleY(.92f);
+  result.setTranslationY(dp(5));
+  result.animate().scaleX(1).scaleY(1).alpha(1).translationY(0).setDuration(315)
+      .setInterpolator(new android.view.animation.OvershootInterpolator(1.35f)).start();
+ }
+ void setTab(int t){if(t==tab)return;tab=t;nav.choose(t);render();enterPanel();if(t!=2)((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(root.getWindowToken(),0);}
  void render(){if(historyMotion!=null)historyMotion.cancel();editor=null;inlineHistory=null;inlineToggle=null;result=null;body.removeAllViews();if(tab==0)calcScreen();else if(tab==1)historyScreen();else if(tab==2)askScreen();else menuScreen();}
  LinearLayout scroll(){ScrollView s=new ScrollView(this);s.setFillViewport(false);s.setClipToPadding(false);weight(body,s);LinearLayout l=col();s.addView(l);return l;}
  void section(LinearLayout l,String s){TextView t=text(s,20,tx,true);pad(t,4,6);add(l,t,-2,0);}
@@ -109,14 +128,14 @@ public class MainActivity extends Activity{
  void toggleInlineHistory(boolean open){if(tab!=0||mode>=2||inlineHistory==null||historyOpen==open)return;historyOpen=open;if(inlineToggle!=null){inlineToggle.animate().rotation(open?180:0).setDuration(280).setInterpolator(new android.view.animation.PathInterpolator(.2f,0,0,1)).start();inlineToggle.setContentDescription(open?"Collapse calculation history":"Expand calculation history");}if(historyMotion!=null)historyMotion.cancel();if(open){populateInlineHistory();inlineHistory.setVisibility(View.VISIBLE);}int from=inlineHistory.getLayoutParams().height,to=open?d(inlineHeight()):0;historyMotion=android.animation.ValueAnimator.ofInt(from,to);historyMotion.setDuration(280);historyMotion.setInterpolator(new android.view.animation.PathInterpolator(.2f,0,0,1));historyMotion.addUpdateListener(v->{int h=(int)v.getAnimatedValue();if(inlineHistory==null||disp==null)return;ViewGroup.LayoutParams p=inlineHistory.getLayoutParams();p.height=h;inlineHistory.setLayoutParams(p);ViewGroup.LayoutParams q=disp.getLayoutParams();q.height=d(128)+h;disp.setLayoutParams(q);});historyMotion.addListener(new android.animation.AnimatorListenerAdapter(){public void onAnimationEnd(android.animation.Animator x){if(!historyOpen&&inlineHistory!=null)inlineHistory.setVisibility(View.GONE);}});historyMotion.start();}
  void populateInlineHistory(){if(inlineHistory==null)return;inlineHistory.removeAllViews();LinearLayout h=row();h.addView(text("Recent calculations",15,tx,true),new LinearLayout.LayoutParams(0,-2,1));TextView all=btn("All",hi,tx,()->setTab(1));all.setTextSize(12);h.addView(all,new LinearLayout.LayoutParams(d(54),d(30)));add(inlineHistory,h,32,0);inlineList=new ScrollView(this);inlineList.setVerticalScrollBarEnabled(false);LinearLayout list=col();inlineList.addView(list);inlineHistory.addView(inlineList,new LinearLayout.LayoutParams(-1,0,1));int count=0;for(boolean pinned:new boolean[]{true,false})for(int i=0;i<history.length()&&count<18;i++){JSONObject j=history.optJSONObject(i);if(j==null||j.optBoolean("pinned")!=pinned)continue;LinearLayout r=row();pad(r,10,7);r.setBackground(round(hi,16));if(pinned){ImageView star=Ui.icon(this,R.drawable.ic_star_filled,pri);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(d(14),d(14));sp.rightMargin=d(5);r.addView(star,sp);}TextView e=text(j.optString("e"),14,mut,false);e.setMaxLines(1);e.setEllipsize(android.text.TextUtils.TruncateAt.END);r.addView(e,new LinearLayout.LayoutParams(0,-2,1));TextView val=text(j.optString("r"),16,tx,true);val.setMaxLines(1);val.setEllipsize(android.text.TextUtils.TruncateAt.END);val.setGravity(Gravity.RIGHT);LinearLayout.LayoutParams vp=new LinearLayout.LayoutParams(0,-2,1);vp.leftMargin=d(8);r.addView(val,vp);r.setOnClickListener(v->reuseHistory(j));add(list,r,40,4);count++;}if(count==0)add(list,text("Your calculations appear here.",14,mut,false),-2,8);}
  void draw(){if(editor!=null)editor.sync(ex,cursorStart,cursorEnd);drawResult();}
- void drawResult(){if(result==null)return;try{String value=ex.isEmpty()?"0":MathEngine.result(ex,deg);boolean changed=!result.getText().toString().equals(value);result.setText(value);result.setTextColor(tx);if(changed&&resultMotion){result.animate().cancel();result.setAlpha(.82f);result.setTranslationY(dp(3));result.animate().alpha(1).translationY(0).setDuration(135).start();}}catch(Throwable t){result.setText("");result.setTextColor(mut);}}
+ void drawResult(){if(result==null)return;try{String value=ex.isEmpty()?"0":MathEngine.result(ex,deg);boolean changed=!result.getText().toString().equals(value);result.setText(value);result.setTextColor(tx);if(changed&&resultMotion){result.animate().cancel();result.setAlpha(.82f);result.setTranslationY(dp(3));result.animate().scaleX(1).scaleY(1).alpha(1).translationY(0).setInterpolator(new android.view.animation.DecelerateInterpolator()).setDuration(135).start();}}catch(Throwable t){result.setText("");result.setTextColor(mut);}}
  void applyEdit(ExpressionOps.Edit e){ex=e.text;cursorStart=cursorEnd=e.cursor;justEq=false;draw();}
  void press(String k){
   if(editor!=null&&editor.getSelectionStart()>=0&&editor.getSelectionEnd()>=0){cursorStart=editor.getSelectionStart();cursorEnd=editor.getSelectionEnd();}
   if(k.equals("Inv")){inv=!inv;if(keypad!=null)keypad.invalidate();return;}if(k.equals("Deg")){deg=!deg;prefs.edit().putBoolean("deg",deg).apply();draw();if(keypad!=null)keypad.invalidate();return;}
   if(k.equals("MC")){mem=java.math.BigDecimal.ZERO;memory();return;}if(k.equals("M+")||k.equals("M−")){try{java.math.BigDecimal v=MathEngine.decimal(ex,deg);mem=k.equals("M+")?mem.add(v,MathEngine.MC):mem.subtract(v,MathEngine.MC);memory();}catch(Throwable ignored){}return;}
   if(k.equals("MR"))k=MathEngine.canonical(mem);if(k.equals("AC")){applyEdit(new ExpressionOps.Edit("",0));return;}if(k.equals("⌫")){applyEdit(ExpressionOps.backspace(ex,cursorStart,cursorEnd));return;}if(k.equals("±")){applyEdit(ExpressionOps.negate(ex,cursorStart,cursorEnd));return;}
-  if(k.equals("=")){try{java.math.BigDecimal number=MathEngine.decimal(ex,deg);String r=MathEngine.fmt(number);record(ex,r,MathEngine.canonical(number));ex=MathEngine.canonical(number);cursorStart=cursorEnd=ex.length();justEq=true;draw();if(historyOpen)populateInlineHistory();}catch(Throwable e){if(result!=null)result.setText("Invalid expression");}return;}
+  if(k.equals("=")){try{java.math.BigDecimal number=MathEngine.decimal(ex,deg);String r=MathEngine.fmt(number);record(ex,r,MathEngine.canonical(number));ex=MathEngine.canonical(number);cursorStart=cursorEnd=ex.length();justEq=true;draw();confirmResult();if(historyOpen)populateInlineHistory();}catch(Throwable e){if(result!=null)result.setText("Invalid expression");}return;}
   String token=k;if(Arrays.asList("sin","cos","tan","ln","log","√").contains(k)){if(inv){switch(k){case"sin":token="asin";break;case"cos":token="acos";break;case"tan":token="atan";break;case"ln":token="exp";break;case"log":token="10^";break;}inv=false;if(keypad!=null)keypad.invalidate();}token+="(";}
   if(justEq&&cursorStart==ex.length()&&cursorEnd==ex.length()&&!"+−×÷^%!)".contains(k)){ex="";cursorStart=cursorEnd=0;}applyEdit(ExpressionOps.replace(ex,cursorStart,cursorEnd,token));
  }
@@ -131,9 +150,28 @@ public class MainActivity extends Activity{
  void clearHistory(boolean includePinned){JSONArray next=new JSONArray();if(!includePinned)for(int i=0;i<history.length();i++){JSONObject j=history.optJSONObject(i);if(j!=null&&j.optBoolean("pinned"))next.put(j);}history=next;saveHistory();if(tab==1)render();}
  void confirmClear(){new AlertDialog.Builder(this).setTitle("Clear history?").setItems(new String[]{"Clear unpinned calculations","Clear all including pinned"},(di,w)->clearHistory(w==1)).setNegativeButton("Cancel",null).show();}
  void editHistoryNote(JSONObject j){MdSheet sheet=new MdSheet(this,"Calculation label",null);EditText input=field(j.optString("note",""),"e.g. Car loan, Trip split");add(sheet.content,input,54,4);add(sheet.content,btn("Save label",pri,onPri,()->{try{String s=input.getText().toString().trim();if(s.isEmpty())j.remove("note");else j.put("note",s);saveHistory();sheet.dismiss();render();}catch(Exception ignored){}}),50,12);if(!j.optString("note","").isEmpty())add(sheet.content,btn("Remove label",hi,tx,()->{j.remove("note");saveHistory();sheet.dismiss();render();}),46,8);sheet.show();}
- void historyScreen(){LinearLayout l=scroll();LinearLayout h=row();TextView title=text("History",20,tx,true);h.addView(title,new LinearLayout.LayoutParams(0,-2,1));TextView clear=btn("Clear",hi,tx,()->confirmClear());h.addView(clear,new LinearLayout.LayoutParams(d(80),d(40)));add(l,h,48,0);if(history.length()==0){TextView empty=text("Your calculations will appear here.",17,mut,false);empty.setGravity(Gravity.CENTER);add(l,empty,100,0);return;}
+ void historyScreen(){LinearLayout l=scroll();LinearLayout h=row();TextView title=text("History",20,tx,true);h.addView(title,new LinearLayout.LayoutParams(0,-2,1));TextView clear=btn("Clear",hi,tx,()->confirmClear());h.addView(clear,new LinearLayout.LayoutParams(d(80),d(40)));add(l,h,48,0);if(history.length()==0){pinnedOnly=false;clear.setVisibility(View.GONE);TextView empty=text("Your calculations will appear here.",17,mut,false);empty.setGravity(Gravity.CENTER);add(l,empty,100,0);return;}
   boolean hasPinned=false;for(int i=0;i<history.length();i++){JSONObject j=history.optJSONObject(i);if(j!=null&&j.optBoolean("pinned"))hasPinned=true;}
-  for(boolean pinned:new boolean[]{true,false}){if(pinned&&!hasPinned)continue;if(hasPinned)section(l,pinned?"Pinned":"Recent");for(int i=0;i<history.length();i++){JSONObject j=history.optJSONObject(i);if(j==null||j.optBoolean("pinned")!=pinned)continue;String r=normalizeHistory(j.optString("r"));String note=j.optString("note","");HistoryCard item=new HistoryCard(this,()->removeHistory(j),()->reuseHistory(j));pad(item,16,12);item.setBackground(round(card,28));item.setOnLongClickListener(v->{editHistoryNote(j);return true;});if(!note.isEmpty()){TextView badge=text(note,12,onPri,true);badge.setBackground(round(pri,12));pad(badge,10,4);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,-2);bp.bottomMargin=d(6);item.addView(badge,bp);}LinearLayout top=row();TextView formula=text(j.optString("e"),16,mut,false);top.addView(formula,new LinearLayout.LayoutParams(0,-2,1));if(pinned){TextView noteBtn=btn(note.isEmpty()?"Label":"Edit",hi,tx,()->editHistoryNote(j));noteBtn.setTextSize(12);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(d(58),d(34));np.rightMargin=d(6);top.addView(noteBtn,np);}ImageView pin=Ui.iconButton(this,pinned?R.drawable.ic_star_filled:R.drawable.ic_star_outline,hi,pinned?pri:tx,10,pinned?"Unpin calculation":"Pin calculation",()->{try{j.put("pinned",!j.optBoolean("pinned"));saveHistory();render();}catch(Exception ignored){}});pin.setContentDescription(pinned?"Unpin calculation":"Pin calculation");top.addView(pin,new LinearLayout.LayoutParams(d(44),d(40)));add(item,top,-2,0);add(item,text(r.startsWith("=")||r.contains("=")?r:"= "+r,26,tx,true),-2,4);add(l,item,-2,8);}}
+  if(!hasPinned)pinnedOnly=false;
+  if(hasPinned){
+   LinearLayout filters=row();
+   filters.setBackground(round(card,26));
+   pad(filters,4,4);
+   for(int i=0;i<2;i++){
+    final boolean pins=i==1;
+    boolean active=pins==pinnedOnly;
+    TextView option=btn(pins?"Pinned":"All",active?pri:hi,active?onPri:tx,()->{
+     if(pinnedOnly!=pins){pinnedOnly=pins;render();enterPanel();}
+    });
+    option.setSelected(active);
+    LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(0,d(44),1);
+    fp.setMargins(d(2),0,d(2),0);
+    filters.addView(option,fp);
+   }
+   add(l,filters,52,8);
+   if(pinnedOnly)clear.setVisibility(View.GONE);
+  }
+  for(boolean pinned:new boolean[]{true,false}){if(pinned&&!hasPinned||!pinned&&pinnedOnly)continue;if(hasPinned&&!pinnedOnly)section(l,pinned?"Pinned":"Recent");for(int i=0;i<history.length();i++){JSONObject j=history.optJSONObject(i);if(j==null||j.optBoolean("pinned")!=pinned)continue;String r=normalizeHistory(j.optString("r"));String note=j.optString("note","");HistoryCard item=new HistoryCard(this,()->removeHistory(j),()->reuseHistory(j));pad(item,16,12);item.setBackground(round(card,28));item.setOnLongClickListener(v->{editHistoryNote(j);return true;});if(!note.isEmpty()){TextView badge=text(note,12,onPri,true);badge.setBackground(round(pri,12));pad(badge,10,4);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,-2);bp.bottomMargin=d(6);item.addView(badge,bp);}LinearLayout top=row();TextView formula=text(j.optString("e"),16,mut,false);top.addView(formula,new LinearLayout.LayoutParams(0,-2,1));if(pinned){TextView noteBtn=btn(note.isEmpty()?"Label":"Edit",hi,tx,()->editHistoryNote(j));noteBtn.setTextSize(12);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(d(58),d(34));np.rightMargin=d(6);top.addView(noteBtn,np);}ImageView pin=Ui.iconButton(this,pinned?R.drawable.ic_star_filled:R.drawable.ic_star_outline,hi,pinned?pri:tx,10,pinned?"Unpin calculation":"Pin calculation",()->{try{j.put("pinned",!j.optBoolean("pinned"));saveHistory();render();}catch(Exception ignored){}});pin.setContentDescription(pinned?"Unpin calculation":"Pin calculation");top.addView(pin,new LinearLayout.LayoutParams(d(44),d(40)));add(item,top,-2,0);add(item,text(r.startsWith("=")||r.contains("=")?r:"= "+r,26,tx,true),-2,4);add(l,item,-2,8);}}
  }
 
  EditText field(String value,String hint){EditText e=new EditText(this);DeviceFont.apply(e,false);e.setTextColor(tx);e.setHintTextColor(mut);e.setTextSize(18);e.setIncludeFontPadding(false);e.setGravity(Gravity.CENTER_VERTICAL);e.setSingleLine(true);e.setText(value);e.setHint(hint);e.setBackground(round(hi,20));pad(e,16,10);return e;}

@@ -28,3 +28,5 @@ for name in ('KeypadView','GraphView','SegmentView','NavView'):
 for name in ('ExpressionEdit','MainActivity','ScannerActivity'):
     assert 'DeviceFont.apply(' in (src/(name+'.java')).read_text(),name
 print('Typography source audit passed: single system-default or optionally imported font, no derived/named font family.')
+
+assert (draw/'nav_menu_outline.xml').read_bytes() != (draw/'nav_menu_filled.xml').read_bytes()

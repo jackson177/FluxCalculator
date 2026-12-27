@@ -18,7 +18,11 @@ public class KeypadView extends View {
   int hot = -1;
   float fx, fy, glow;
   ValueAnimator anim, glowAnim;
-  float[] now, from, to;
+  float[] now, from, to, rw;
+  final Path path = new Path();
+  final float[] rad = new float[8];
+  final Matrix lightMatrix = new Matrix();
+  final RadialGradient light;
   int rows;
 
   static final String[][] base = {
@@ -65,6 +69,12 @@ public class KeypadView extends View {
     for (String[] line : base) add(line, r++);
     rows = r;
     now = new float[keys.size()];
+    from = new float[now.length];
+    to = new float[now.length];
+    rw = new float[rows];
+    int rgb = a.pri & 0xffffff;
+    light = new RadialGradient(0,0,d(104),new int[]{rgb,a.pri,rgb},
+        new float[]{0,.38f,1},Shader.TileMode.CLAMP);
   }
 
   void add(String[] line, int r) {
@@ -76,12 +86,12 @@ public class KeypadView extends View {
     hot = idx;
     if (idx >= 0) a.haptic(this);
     if (anim != null) anim.cancel();
-    from = now.clone();
-    to = new float[now.length];
+    System.arraycopy(now,0,from,0,now.length);
+    Arrays.fill(to,0f);
     if (idx >= 0) to[idx] = 1;
     anim = ValueAnimator.ofFloat(0, 1);
-    anim.setDuration(340);
-    anim.setInterpolator(new OvershootInterpolator(1.25f));
+    anim.setDuration(idx<0 ? 285 : 115);
+    anim.setInterpolator(idx<0 ? new OvershootInterpolator(1.3f) : new DecelerateInterpolator());
     anim.addUpdateListener(
         v -> {
           float t = (float) v.getAnimatedValue();
@@ -128,13 +138,13 @@ public class KeypadView extends View {
     float sh = sci ? Math.min(d(38), Math.max(0, (getHeight() - d(5 * 36 + 32)) / 4f)) * clampedSf : 0;
     float basic =
         Math.max(0, (getHeight() - sp - gap * (4 + (sci ? 4 * clampedSf : 0)) - sh * (sci ? 4 : 0)) / 5);
-    float[] rw = new float[rows];
+
     float sum = 0, scienceSum = 0;
     for (int r = 0; r < rows; r++) {
       rw[r] = 1;
       for (int i = 0; i < keys.size(); i++) {
         int dist = Math.abs(r - keys.get(i).r);
-        if (dist == 0) rw[r] += 0.30f * squish * now[i];
+        if (dist == 0) rw[r] += 0.23f * squish * now[i];
         else if (dist == 1) rw[r] -= 0.15f * squish * now[i];
       }
       if (!sci || r >= 4) sum += rw[r];
@@ -163,7 +173,7 @@ public class KeypadView extends View {
 
   float weight(int i, float squish) {
     Key k = keys.get(i);
-    float v = 1 + 0.7f * squish * now[i];
+    float v = 1 + 0.46f * squish * now[i];
     if (i > 0 && keys.get(i - 1).r == k.r) v -= 0.22f * squish * now[i - 1];
     if (i + 1 < now.length && keys.get(i + 1).r == k.r) v -= 0.22f * squish * now[i + 1];
     return Math.max(0.45f, v);
@@ -194,12 +204,10 @@ public class KeypadView extends View {
       boolean isToggleActive = (k.s.equals("Inv") && a.inv) || (k.s.equals("Deg") && a.deg);
       boolean operator = "⌫%÷×−+±".contains(k.s);
 
-      float[] rad = {
-        first && k.c == 0 ? o : r, first && k.c == 0 ? o : r,
-        first && k.c == k.n - 1 ? o : r, first && k.c == k.n - 1 ? o : r,
-        last && k.c == k.n - 1 ? o : r, last && k.c == k.n - 1 ? o : r,
-        last && k.c == 0 ? o : r, last && k.c == 0 ? o : r
-      };
+      rad[0]=rad[1]=first && k.c==0 ? o:r;
+      rad[2]=rad[3]=first && k.c==k.n-1 ? o:r;
+      rad[4]=rad[5]=last && k.c==k.n-1 ? o:r;
+      rad[6]=rad[7]=last && k.c==0 ? o:r;
       for (int j = 0; j < 8; j++) {
         if (a.keyShape == 1) rad[j] = d(18);
         else if (a.keyShape == 2) rad[j] = pill;
@@ -208,7 +216,7 @@ public class KeypadView extends View {
         else rad[j] = Math.min(pill, rad[j] + (pill - rad[j]) * m * morphScale);
       }
 
-      Path path = new Path();
+      path.rewind();
       path.addRoundRect(b, rad, Path.Direction.CW);
 
       int col;
@@ -231,17 +239,12 @@ public class KeypadView extends View {
       if (glow > 0 && glowScale > 0.01f) {
         int ga = Math.round(glow * 48f * glowScale * (alpha / 255f));
         if (ga > 0) {
-          p.setShader(
-              new RadialGradient(
-                  fx,
-                  fy,
-                  d(104),
-                  new int[] {Color.TRANSPARENT, (a.pri & 0xffffff) | (ga << 24), Color.TRANSPARENT},
-                  new float[] {0, 0.38f, 1},
-                  Shader.TileMode.CLAMP));
+          lightMatrix.setTranslate(fx,fy);
+          light.setLocalMatrix(lightMatrix);
+          p.setShader(light);
           p.setStyle(Paint.Style.STROKE);
           p.setStrokeWidth(d(5));
-          p.setAlpha(255);
+          p.setAlpha(Math.min(255,ga));
           c.drawPath(path, p);
           p.setShader(null);
           p.setStyle(Paint.Style.FILL);
