@@ -40,13 +40,16 @@ adb('shell','am','start','-W','-n','com.flux.calc/.MainActivity')
 time.sleep(3)
 try:
     l,t,r,b=rect('Calculator keypad')
-    for expression in ['48*25=', '144/12=', '36+64=', '128*4=']:
+    for expression in ['999999+1=', '48*25=', '144/12=', '36+64=', '128*4=']:
         for key in 'C'+expression:
             i='C_%/789*456-123+_0.='.index(key)
             x=int(l+(i%4+.5)*(r-l)/4)
             y=int(t+(i//4+.5)*(b-t)/5)
             adb('shell','input','tap',str(x),str(y))
             time.sleep(.18)
+        if expression=='999999+1=':
+            rect('1,000,000')
+            frame('millions')
     rect('512')
     tap('History')
     tap('Pin calculation')

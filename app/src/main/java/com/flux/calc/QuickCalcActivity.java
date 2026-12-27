@@ -171,7 +171,7 @@ public class QuickCalcActivity extends Activity {
           if (!s.isEmpty() && !s.equals("Invalid")) {
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             if (cm != null) {
-              cm.setPrimaryClip(ClipData.newPlainText("Result", s));
+              cm.setPrimaryClip(ClipData.newPlainText("Result", s.replace(",", "")));
               Toast.makeText(this, "Copied " + s, Toast.LENGTH_SHORT).show();
             }
           }
@@ -261,14 +261,14 @@ public class QuickCalcActivity extends Activity {
   }
 
   private void updateDisplay() {
-    exprView.setText(ex);
+    exprView.setText(NumberGroups.display(ex));
     if (ex.isEmpty()) {
       resView.setText("0");
       resView.setTextColor(tx);
       return;
     }
     try {
-      resView.setText(MathEngine.result(ex, deg));
+      resView.setText(NumberGroups.display(MathEngine.result(ex, deg)));
       resView.setTextColor(tx);
     } catch (Throwable t) {
       resView.setText("");
